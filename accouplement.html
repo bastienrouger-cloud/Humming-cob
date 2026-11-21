@@ -254,6 +254,8 @@
   .ed-gen{font-weight:400;letter-spacing:.06em;text-transform:none;color:var(--gris-chaud);}
   .ed-note{display:block;font-size:.7rem;line-height:1.4;color:var(--gris);}
   .ed-recherche{position:relative;}
+  span.ed-recherche{display:block;}
+  #edRaces .dd-item{font-size:.92rem;letter-spacing:0;text-transform:none;}
   .ed-recherche .ed-input{margin-top:0;}
   .ed-resultats{position:absolute;left:0;right:0;top:calc(100% + .3rem);z-index:5;max-height:300px;overflow-y:auto;padding:.3rem;border-radius:var(--radius);background:#fff;border:1px solid rgba(60,40,35,.1);box-shadow:0 12px 30px rgba(60,40,35,.15);}
   .ed-resultats[hidden]{display:none;}
@@ -1607,6 +1609,31 @@ function poolForPath(path){
   const wantSex = role === 'sire' ? 'stallion' : 'mare';
   return horses.filter(h => !h.synthetic && h.sex === wantSex && h.id !== draft.editId);
 }
+// Race : suggestions en tapant (21/11), pour écrire partout « Irish Cob » de la même
+// façon. On peut toujours garder ce qu'on a tapé. Liste = races déjà présentes
+// (site et chevaux ajoutés), Irish Cob en tête, plus quelques races proches.
+const RACES_DE_BASE = ['Irish Cob', 'Gypsy Cob', 'Gypsy Vanner', 'Irish Tinker', 'Drum Horse', 'Welsh Cob'];
+function racesConnues(){
+  const n = new Map();
+  horses.forEach(h => { const r = (h.race || '').trim(); if(r) n.set(r, (n.get(r) || 0) + 1); });
+  const vues = [...n].filter(([r, k]) => k > 1 || estAjoute(horses.find(h => (h.race || '').trim() === r))).map(([r]) => r);
+  const toutes = [...new Set([...RACES_DE_BASE, ...vues])];
+  return toutes.sort((a, b) => (a === 'Irish Cob' ? -1 : b === 'Irish Cob' ? 1 : 0) || (n.get(b) || 0) - (n.get(a) || 0) || a.localeCompare(b));
+}
+function raceSuggerer(texte){
+  const l = document.getElementById('edRaces');
+  if(!l) return;
+  const q = normalizeSearch(texte.trim());
+  const res = racesConnues().filter(r => normalizeSearch(r).includes(q) && normalizeSearch(r) !== q);
+  l.innerHTML = res.map((r, i) => `<li role="option" class="dd-item${q && i === 0 ? ' sel' : ''}" data-race="${escapeAttr(r)}" onmousedown="event.preventDefault()" onclick="raceChoisir(this.dataset.race)">${echap(r)}</li>`).join('');
+  l.hidden = !res.length;
+}
+function raceChoisir(r){
+  const i = document.getElementById('edRace');
+  updateRootField('race', r);
+  if(i){ i.value = r; }
+  document.getElementById('edRaces').hidden = true;
+}
 function comboListId(path){ return 'combo-' + path.replace(/\./g, '-'); }
 function pickCombo(path, horseId){
   setSlotMode(path, horseId);
@@ -1742,7 +1769,7 @@ function slotHTML(path, depth){
           <summary>Élevage, naissance, robe <span class="ed-facultatif">facultatif</span></summary>
           <div class="ed-ligne2">
             <label class="ed-champ ed-champ--petit">Élevage d'origine ${elevageSelectHTML(node.strain, `setNodeStrain.bind(null,'${path}')`)}</label>
-            <label class="ed-champ ed-champ--petit">Naissance <input class="ed-input" placeholder="2015" value="${escapeAttr(node.naissance)}" oninput="updateDraftField('${path}','naissance',this.value)"></label>
+            <label class="ed-champ ed-champ--petit">Naissance <input class="ed-input" inputmode="numeric" placeholder="2015" value="${escapeAttr(node.naissance)}" oninput="updateDraftField('${path}','naissance',this.value)"></label>
           </div>
           <label class="ed-champ ed-champ--petit">Robe <input class="ed-input" placeholder="Bai, Noir tobiano…" value="${escapeAttr(node.robe)}" oninput="updateDraftField('${path}','robe',this.value)"></label>
         </details>
@@ -1788,13 +1815,16 @@ function renderTree(){
       <div class="ed-ligne2">
         <label class="ed-champ">Élevage d'origine ${elevageSelectHTML(root.strain, 'setRootStrain')}</label>
         <label class="ed-champ">Naissance <span class="ed-facultatif">facultatif</span>
-          <input class="ed-input" placeholder="2015, ou 2015-04-12" value="${escapeAttr(root.naissance)}" oninput="updateRootField('naissance', this.value)" ${existant ? 'disabled' : ''}></label>
+          <input class="ed-input" inputmode="numeric" placeholder="2015" value="${escapeAttr(root.naissance)}" oninput="updateRootField('naissance', this.value)" ${existant ? 'disabled' : ''}></label>
       </div>
       <div class="ed-ligne2">
         <label class="ed-champ">Robe <span class="ed-facultatif">facultatif</span>
           <input class="ed-input" placeholder="Bai, Noir tobiano…" value="${escapeAttr(root.robe)}" oninput="updateRootField('robe', this.value)" ${existant ? 'disabled' : ''}></label>
         <label class="ed-champ">Race <span class="ed-facultatif">facultatif</span>
-          <input class="ed-input" placeholder="Irish Cob…" value="${escapeAttr(root.race)}" oninput="updateRootField('race', this.value)" ${existant ? 'disabled' : ''}></label>
+          <span class="ed-recherche"><input class="ed-input" id="edRace" placeholder="Irish Cob…" autocomplete="off" value="${escapeAttr(root.race)}" ${existant ? 'disabled' : ''}
+            oninput="updateRootField('race', this.value); raceSuggerer(this.value)" onfocus="raceSuggerer(this.value)" onblur="setTimeout(() => { const l = document.getElementById('edRaces'); if(l) l.hidden = true; }, 150)"
+            onkeydown="ddClavier(event, document.getElementById('edRaces'))" aria-controls="edRaces">
+          <ul class="ed-resultats dd-liste" id="edRaces" role="listbox" aria-label="Races" hidden></ul></span></label>
       </div>
     </section>
     <section class="ed-bloc">
