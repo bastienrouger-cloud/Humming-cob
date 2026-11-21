@@ -470,6 +470,8 @@
     .ac-paire{flex-direction:column;align-items:center;gap:.5rem;}
     .ac-parent{width:100%;min-height:132px;}
     .ac-croix{font-size:1.8rem;}
+    .ac-mes{display:flex;width:100%;justify-content:center;padding-top:.55rem;padding-bottom:.55rem;}
+    .ac-mes[hidden]{display:none;}
     .ac-liste li{grid-template-columns:auto 1fr;}
     .ac-anc-part{grid-row:auto;grid-column:2;}
   }
@@ -556,8 +558,11 @@
   .mc-ligne{display:flex;align-items:center;gap:.7rem;padding:.45rem .5rem;border-radius:var(--radius);}
   .mc-ligne:hover{background:#F6F1EA;}
   .mc-infos{flex:1;min-width:0;}
-  .mc-modifier{flex-shrink:0;padding:.42rem .85rem;border-radius:var(--radius-pill);background:#fff;border:1px solid rgba(60,40,35,.14);color:var(--accent-deep);font-size:.72rem;font-weight:500;}
-  .mc-modifier:hover{border-color:var(--accent);}
+  /* Bouton Modifier à la couleur du sexe du cheval, comme son nom */
+  .mc-ligne{--c:var(--male);--ct:var(--male-deep);}
+  .mc-ligne--femelle{--c:var(--femelle);--ct:var(--femelle-deep);}
+  .mc-modifier{flex-shrink:0;padding:.42rem .85rem;border-radius:var(--radius-pill);background:#fff;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);color:var(--ct);font-size:.72rem;font-weight:500;}
+  .mc-modifier:hover,.mc-modifier:focus-visible{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);outline:none;}
   .ed-msg.ed-msg--global{position:fixed;z-index:2100;}
 
   .cp[hidden]{display:none;}
@@ -1356,7 +1361,7 @@ function renderMesChevaux(){
   const liste = horses.filter(estAjoute).sort((a, b) => nomTri(a).localeCompare(nomTri(b)));
   document.getElementById('mcCorps').innerHTML = liste.length
     ? `<p class="mc-aide">Tous les chevaux que vous avez ajoutés, ancêtres compris. Une modification vaut partout où le cheval sert.</p>`
-      + `<div class="cp-liste">${liste.map(h => `<div class="mc-ligne">${vignetteCalc(h, 'cp-ligne-photo')}`
+      + `<div class="cp-liste">${liste.map(h => `<div class="mc-ligne${h.sex === 'mare' ? ' mc-ligne--femelle' : ''}">${vignetteCalc(h, 'cp-ligne-photo')}`
         + `<span class="mc-infos"><span class="cp-ligne-nom">${nomCalc(h)}</span><span class="cp-ligne-meta">${echap([h.gelding ? 'Hongre' : h.sex === 'mare' ? 'Jument' : 'Étalon', ((h.naissance || '').match(/\d{4}/) || [''])[0], parentsTexte(h)].filter(Boolean).join(' · '))}</span></span>`
         + `<button type="button" class="mc-modifier" data-modifier="${echap(h.id)}">Modifier</button>`
         + `<button type="button" class="cp-suppr" data-supprimer="${echap(h.id)}" aria-label="Supprimer ${echap(h.name)}">✕</button></div>`).join('')}</div>`
