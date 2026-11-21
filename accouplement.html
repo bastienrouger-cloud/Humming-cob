@@ -552,7 +552,7 @@
   /* Sans cheval ajouté : une seule ligne discrète pour retrouver un fichier (21/11) */
   .mem-discret{max-width:1240px;margin:0 auto;text-align:center;}
   .mem-ligne{margin:0;font-size:.84rem;color:var(--gris);}
-  .mem-ligne .ed-lien{font-size:inherit;margin-left:.2rem;}
+  .mem-discret .btn{margin-top:.8rem;}
   .mem-discret #fileInput,.panel #fileInput{display:none;}
   .mem-effacer{margin:1.1rem 0 0;font-size:.8rem;color:var(--gris);}
   .mem-effacer-choix{display:inline-flex;gap:1rem;margin-left:.6rem;}
@@ -2168,12 +2168,12 @@ function renderMemoire(){
     acces.hidden = !n;
     acces.innerHTML = `<span class="ac-mes-nb">${n}</span>${n > 1 ? 'Voir et modifier mes chevaux' : 'Voir et modifier mon cheval'}<span class="ac-mes-fleche" aria-hidden="true">→</span>`;
   }
-  const importer = `<button type="button" class="ed-lien" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>`
+  const importer = `<button type="button" class="btn btn-outline" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>`
     + `<input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">`;
   el.classList.toggle('panel', n > 0);
   el.classList.toggle('mem-discret', !n);
   if(!n){
-    el.innerHTML = `<p class="mem-ligne">Vous avez déjà enregistré vos chevaux dans un fichier ? ${importer}</p>`;
+    el.innerHTML = `<p class="mem-ligne">Vous avez déjà enregistré vos chevaux dans un fichier ?</p>${importer}`;
     return;
   }
   const nb = n > 1 ? `Vos ${n} chevaux ajoutés` : 'Le cheval que vous avez ajouté';
