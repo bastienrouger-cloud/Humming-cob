@@ -1613,6 +1613,9 @@ function poolForPath(path){
 // façon. On peut toujours garder ce qu'on a tapé. Liste = races déjà présentes
 // (site et chevaux ajoutés), Irish Cob en tête, plus quelques races proches.
 const RACES_DE_BASE = ['Irish Cob', 'Gypsy Cob', 'Gypsy Vanner', 'Irish Tinker', 'Drum Horse', 'Welsh Cob'];
+// Affichage en clair dans la liste ; la valeur enregistrée reste celle des fiches (« OC »)
+const RACES_EN_CLAIR = { 'OC': 'OC (origine constatée)' };
+const raceLibelle = r => RACES_EN_CLAIR[r] || r;
 function racesConnues(){
   const n = new Map();
   horses.forEach(h => { const r = (h.race || '').trim(); if(r) n.set(r, (n.get(r) || 0) + 1); });
@@ -1624,8 +1627,8 @@ function raceSuggerer(texte){
   const l = document.getElementById('edRaces');
   if(!l) return;
   const q = normalizeSearch(texte.trim());
-  const res = racesConnues().filter(r => normalizeSearch(r).includes(q) && normalizeSearch(r) !== q);
-  l.innerHTML = res.map((r, i) => `<li role="option" class="dd-item${q && i === 0 ? ' sel' : ''}" data-race="${escapeAttr(r)}" onmousedown="event.preventDefault()" onclick="raceChoisir(this.dataset.race)">${echap(r)}</li>`).join('');
+  const res = racesConnues().filter(r => normalizeSearch(raceLibelle(r)).includes(q) && normalizeSearch(r) !== q);
+  l.innerHTML = res.map((r, i) => `<li role="option" class="dd-item${q && i === 0 ? ' sel' : ''}" data-race="${escapeAttr(r)}" onmousedown="event.preventDefault()" onclick="raceChoisir(this.dataset.race)">${echap(raceLibelle(r))}</li>`).join('');
   l.hidden = !res.length;
 }
 function raceChoisir(r){
