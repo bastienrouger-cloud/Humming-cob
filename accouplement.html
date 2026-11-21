@@ -296,6 +296,12 @@
   .ac-titre{font-family:var(--font-serif);font-weight:400;font-size:clamp(1.6rem,3vw,2.1rem);color:var(--noir);margin:0 0 1.6rem;border:0;padding:0;}
   .ac-titre em{color:var(--accent-deep);}
   .ac-paire{display:flex;align-items:stretch;justify-content:center;gap:1.5rem;}
+  .ac-mes{display:inline-flex;align-items:center;gap:.55rem;margin:1.3rem auto 0;padding:.4rem 1rem .4rem .45rem;border:0;border-radius:var(--radius-pill);background:var(--accent-pale);color:var(--accent-deep);font:inherit;font-size:.82rem;cursor:pointer;transition:background .2s,transform .2s;}
+  .ac-mes[hidden]{display:none;}
+  .ac-mes:hover,.ac-mes:focus-visible{background:#fff;box-shadow:0 0 0 1px var(--accent);outline:none;}
+  .ac-mes-nb{display:inline-grid;place-items:center;min-width:1.6rem;height:1.6rem;padding:0 .35rem;border-radius:var(--radius-pill);background:var(--accent-deep);color:#fff;font-size:.78rem;font-weight:500;line-height:1;}
+  .ac-mes-fleche{transition:transform .2s;}
+  .ac-mes:hover .ac-mes-fleche{transform:translateX(3px);}
   .ac-croix{align-self:center;font-family:var(--font-serif);font-size:2.4rem;line-height:1;color:var(--gris-clair);}
   .ac-parent{
     --c:var(--male); --ct:var(--male-deep);
@@ -710,6 +716,8 @@
         <span class="ac-contenu" id="rightBoxContent"></span>
       </button>
     </div>
+    <!-- Accès à « Mes chevaux » : n'apparaît qu'une fois un cheval ajouté. -->
+    <button type="button" class="ac-mes" id="acMes" hidden onclick="ouvrirMesChevaux()"></button>
   </section>
 
   <!-- Résultat : chiffre, niveau, jauge, ancêtres communs et les deux pédigrées
@@ -2102,6 +2110,11 @@ function renderMemoire(){
   const el = document.getElementById('mesChevaux');
   if(!el) return;
   const n = horses.filter(estAjoute).length;
+  const acces = document.getElementById('acMes');
+  if(acces){
+    acces.hidden = !n;
+    acces.innerHTML = `<span class="ac-mes-nb">${n}</span>${n > 1 ? 'Voir et modifier mes chevaux' : 'Voir et modifier mon cheval'}<span class="ac-mes-fleche" aria-hidden="true">→</span>`;
+  }
   const importer = `<button type="button" class="ed-lien" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>`
     + `<input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">`;
   el.classList.toggle('panel', n > 0);
@@ -2122,7 +2135,6 @@ function renderMemoire(){
   el.innerHTML = `<h2>Vos <em>chevaux</em></h2>
     <div class="save-note">${texte}</div>
     <div class="row-actions" style="margin-top:0;">
-      <button class="btn btn-outline" onclick="ouvrirMesChevaux()">Voir et modifier mes chevaux</button>
       <button class="btn btn-outline" onclick="exportJSON()">Télécharger mes chevaux</button>
       <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>
       <input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">
