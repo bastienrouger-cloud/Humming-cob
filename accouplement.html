@@ -603,12 +603,17 @@
 
   /* Plus de barre du bas (21/11) : la recherche propose déjà « + Ajouter » ;
      une ligne discrète dessous pour qui cherche un bouton des yeux. */
-  .cp-ajout{margin:.7rem 0 0;padding-left:.3rem;font-size:.84rem;color:var(--gris);}
+  .cp-ajout{margin:.8rem 0 0;font-size:.84rem;color:var(--gris);text-align:center;}
+  /* Fenêtre de choix : titre centré, la croix reste à droite sans le décaler (21/11) */
+  #cp .cp-tete{position:relative;justify-content:center;}
+  #cp .cp-tete h2{padding:0 2.8rem;text-align:center;}
+  #cp .cp-fermer{position:absolute;right:1.6rem;top:50%;translate:0 -50%;margin-top:.4rem;}
   .cp-ajout .ed-lien{margin:0 0 0 .2rem;font-size:inherit;font-weight:500;}
   @media (max-width:600px){
     .cp{padding:0;place-items:end stretch;}
     .cp-boite{width:100%;max-height:92vh;border-radius:var(--radius-xl) var(--radius-xl) 0 0;}
     .cp-tete,.cp-corps{padding-left:1.1rem;padding-right:1.1rem;}
+    #cp .cp-fermer{right:1.1rem;}
     .cp-cartes{grid-template-columns:repeat(2,minmax(0,1fr));}
   }
 
