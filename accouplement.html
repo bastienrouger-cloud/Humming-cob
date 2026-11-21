@@ -540,6 +540,19 @@
   .mem-effacer .ed-lien{font-size:inherit;margin:0;}
   .mem-oui{color:#A9564F !important;}
   .save-note a{color:var(--accent-deep);}
+  /* Gérer ses chevaux : croix, « Voir et modifier », fenêtre « Mes chevaux » (21/11) */
+  .cp-ligne-bloc{display:flex;align-items:center;gap:.2rem;}
+  .cp-ligne-bloc .cp-ligne{flex:1;min-width:0;}
+  .cp-suppr{flex-shrink:0;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;color:var(--gris);font-size:.8rem;font-weight:400;}
+  .cp-suppr:hover,.cp-suppr:focus-visible{background:#F6F1EA;color:#A9564F;}
+  .cp-voir{margin-left:.7rem;padding:0;background:none;color:var(--accent-deep);font-size:.72rem;font-weight:400;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:2px;}
+  .mc-aide{margin:.3rem 0 .9rem;font-size:.82rem;line-height:1.5;color:var(--gris);}
+  .mc-ligne{display:flex;align-items:center;gap:.7rem;padding:.45rem .5rem;border-radius:var(--radius);}
+  .mc-ligne:hover{background:#F6F1EA;}
+  .mc-infos{flex:1;min-width:0;}
+  .mc-modifier{flex-shrink:0;padding:.42rem .85rem;border-radius:var(--radius-pill);background:#fff;border:1px solid rgba(60,40,35,.14);color:var(--accent-deep);font-size:.72rem;font-weight:500;}
+  .mc-modifier:hover{border-color:var(--accent);}
+  .ed-msg.ed-msg--global{position:fixed;z-index:2100;}
 
   .cp[hidden]{display:none;}
   .cp{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:1.5rem;}
@@ -748,7 +761,7 @@
       <p class="modal-intro modal-import" id="modalImport">Sa fiche est déjà sur votre ordinateur&nbsp;? <button type="button" class="ed-lien" onclick="document.getElementById('fileInputModal').click()">Importer sa fiche</button><input type="file" id="fileInputModal" accept="application/json,.json" hidden onchange="importJSON(event, draft.context)"></p>
       <div class="ed" id="treeContainer"></div>
     </div>
-    <div class="ed-msg" id="edMsg" hidden><div class="ed-msg-boite" role="alertdialog" aria-modal="true" aria-describedby="edMsgTexte"><div class="ed-msg-texte" id="edMsgTexte"></div><div class="ed-msg-actions" id="edMsgActions"></div></div></div>
+    <div class="ed-msg" id="edMsg" hidden><div class="ed-msg-boite" role="alertdialog" aria-modal="true" aria-describedby="edMsgTexte"><div class="ed-msg-texte"></div><div class="ed-msg-actions"></div></div></div>
     <div class="modal-actions">
       <div class="ed-actions-gauche">
         <button type="button" class="ed-recommencer" id="resetTreeBtn" onclick="resetTreeForm()">Tout effacer</button>
@@ -1189,8 +1202,9 @@ const sansAccents = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 
 function cpCandidats(){ const sexe = cpCote === 'left' ? 'stallion' : 'mare'; return horses.filter(h => h.sex === sexe && !h.gelding); }
 function cpLigne(h){
-  return `<button type="button" class="cp-ligne" data-choisir="${echap(h.id)}">${vignetteCalc(h, 'cp-ligne-photo')}`
-    + `<span><span class="cp-ligne-nom">${nomCalc(h)}</span><span class="cp-ligne-meta">${echap(infosCalc(h))}</span></span></button>`;
+  return `<div class="cp-ligne-bloc"><button type="button" class="cp-ligne" data-choisir="${echap(h.id)}">${vignetteCalc(h, 'cp-ligne-photo')}`
+    + `<span><span class="cp-ligne-nom">${nomCalc(h)}</span><span class="cp-ligne-meta">${echap(infosCalc(h))}</span></span></button>`
+    + `<button type="button" class="cp-suppr" data-supprimer="${echap(h.id)}" aria-label="Supprimer ${echap(h.name)}">✕</button></div>`;
 }
 // Carte de choix = petite carte photo de l'accueil (.ca, css/style.css) : photo pleine
 // avec son cadrage, nom usuel, race · robe · année ; filet et ombre du sexe.
@@ -1243,7 +1257,7 @@ function ouvrirSelecteur(side){
   document.getElementById('cpTitre').innerHTML = male ? 'Choisir un <em>étalon</em>' : 'Choisir une <em>jument</em>';
   document.getElementById('cpCorps').innerHTML =
       `<p class="cp-groupe">${male ? 'Nos étalons' : 'Nos juments'}</p><div class="cp-cartes">${nos.map(cpCarte).join('')}</div>`
-    + (vos.length ? `<p class="cp-groupe">Vos chevaux</p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
+    + (vos.length ? `<p class="cp-groupe">Vos chevaux <button type="button" class="cp-voir" data-voir>Voir et modifier</button></p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
     + `<p class="cp-groupe">Un autre cheval de la base</p>`
     + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Rechercher par nom (ex. Flash Harry)…" autocomplete="off" aria-label="Rechercher un cheval par son nom" aria-controls="cpResultats">`
     + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`;
@@ -1271,8 +1285,11 @@ function choisirParent(id){
   document.getElementById(cpCote + 'Box').focus();
   if(testState.leftId && testState.rightId) document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-cpEl.addEventListener('click', e => {
+cpEl.addEventListener('click', async e => {
   if(e.target.closest('[data-fermer]')) return fermerSelecteur();
+  const s = e.target.closest('[data-supprimer]');
+  if(s){ if(await supprimerCheval(s.dataset.supprimer)) ouvrirSelecteur(cpCote); return; }
+  if(e.target.closest('[data-voir]')){ fermerSelecteur(); return ouvrirMesChevaux(); }
   const b = e.target.closest('[data-choisir]');
   if(b) return choisirParent(b.dataset.choisir);
   if(e.target.closest('#cpAjouter')){ fermerSelecteur(); openModal(cpCote); }
@@ -1281,8 +1298,96 @@ document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
   if(edMsgAnnuler) edMsgAnnuler();
   else if(!cpEl.hidden) fermerSelecteur();
+  else if(!mcEl.hidden) fermerMesChevaux();
   else if(document.getElementById('modalOverlay').classList.contains('open')) closeModal();
 });
+
+// ═══ Gérer ses chevaux (21/11) : supprimer, voir, modifier ═══════════════════
+document.body.insertAdjacentHTML('beforeend', `
+  <div class="cp" id="mc" hidden>
+    <div class="cp-fond" data-mc-fermer></div>
+    <div class="cp-boite" role="dialog" aria-modal="true" aria-labelledby="mcTitre" tabindex="-1">
+      <div class="cp-tete"><h2 id="mcTitre">Mes <em>chevaux</em></h2><button type="button" class="btn-fermer cp-fermer" data-mc-fermer aria-label="Fermer">✕</button></div>
+      <div class="cp-corps" id="mcCorps"></div>
+    </div>
+  </div>
+  <div class="ed-msg ed-msg--global" id="msgGlobal" hidden><div class="ed-msg-boite" role="alertdialog" aria-modal="true"><div class="ed-msg-texte"></div><div class="ed-msg-actions"></div></div></div>`);
+const mcEl = document.getElementById('mc');
+function enfantsDe(id){ return horses.filter(h => h.sire === id || h.dam === id); }
+// a est-il un ancêtre de id (ou id lui-même) ?
+function estAncetre(a, id){
+  const vus = new Set();
+  return (function go(i){ if(!i || vus.has(i)) return false; if(i === a) return true; vus.add(i); const h = byId(i); return !!h && (go(h.sire) || go(h.dam)); })(id);
+}
+// Supprimer un cheval ajouté. S'il est le parent d'un autre cheval, on le dit :
+// ce cheval perd ce parent, et son calcul change.
+async function supprimerCheval(id){
+  const h = byId(id);
+  if(!estAjoute(h)) return false;
+  const enf = enfantsDe(id), f = h.sex === 'mare', pl = enf.length > 1;
+  let html = `<p>Supprimer <strong>${echap(h.name)}</strong> ?</p>`;
+  if(enf.length) html += `<p>${f ? 'Elle' : 'Il'} est ${f ? 'la mère' : 'le père'} de ${listeNoms(enf.map(x => x.name))} : `
+    + `${pl ? 'ils n’auront' : `${echap(enf[0].name)} n’aura`} plus de ${f ? 'mère connue' : 'père connu'}, et le calcul en tiendra compte.</p>`;
+  const ok = await edDemander(html, [{ label: 'Supprimer', valeur: true, principal: true }, { label: 'Annuler', valeur: null }], 'msgGlobal');
+  if(!ok) return false;
+  horses = horses.filter(x => x.id !== id);
+  enf.forEach(x => { if(x.sire === id) x.sire = null; if(x.dam === id) x.dam = null; });
+  if(testState.leftId === id) testState.leftId = '';
+  if(testState.rightId === id) testState.rightId = '';
+  render();
+  return true;
+}
+
+function parentsTexte(h){
+  const p = byId(h.sire), m = byId(h.dam);
+  if(!p && !m) return 'parents non renseignés';
+  return `${h.sex === 'mare' ? 'fille' : 'fils'} de ${p ? nomCourt(p) : 'père inconnu'} et ${m ? nomCourt(m) : 'mère inconnue'}`;
+}
+function nomCourt(h){ return (CH_PAR_ID[h.id] || {}).nom_usuel || h.name; }
+function renderMesChevaux(){
+  const liste = horses.filter(estAjoute).sort((a, b) => nomTri(a).localeCompare(nomTri(b)));
+  document.getElementById('mcCorps').innerHTML = liste.length
+    ? `<p class="mc-aide">Tous les chevaux que vous avez ajoutés, ancêtres compris. Une modification vaut partout où le cheval sert.</p>`
+      + `<div class="cp-liste">${liste.map(h => `<div class="mc-ligne">${vignetteCalc(h, 'cp-ligne-photo')}`
+        + `<span class="mc-infos"><span class="cp-ligne-nom">${nomCalc(h)}</span><span class="cp-ligne-meta">${echap([h.gelding ? 'Hongre' : h.sex === 'mare' ? 'Jument' : 'Étalon', ((h.naissance || '').match(/\d{4}/) || [''])[0], parentsTexte(h)].filter(Boolean).join(' · '))}</span></span>`
+        + `<button type="button" class="mc-modifier" data-modifier="${echap(h.id)}">Modifier</button>`
+        + `<button type="button" class="cp-suppr" data-supprimer="${echap(h.id)}" aria-label="Supprimer ${echap(h.name)}">✕</button></div>`).join('')}</div>`
+    : `<p class="mc-aide">Vous n'avez encore ajouté aucun cheval.</p>`;
+}
+function ouvrirMesChevaux(){
+  renderMesChevaux();
+  mcEl.hidden = false;
+  document.body.style.overflow = 'hidden';
+  mcEl.querySelector('.cp-boite').focus({ preventScroll: true });
+}
+function fermerMesChevaux(){
+  mcEl.hidden = true;
+  document.body.style.overflow = '';
+}
+mcEl.addEventListener('click', async e => {
+  if(e.target.closest('[data-mc-fermer]')) return fermerMesChevaux();
+  const m = e.target.closest('[data-modifier]');
+  if(m) return ouvrirEdition(m.dataset.modifier);
+  const s = e.target.closest('[data-supprimer]');
+  if(s && await supprimerCheval(s.dataset.supprimer)) renderMesChevaux();
+});
+
+// Modifier = la fenêtre d'ajout, préremplie. Un cheval à la fois : ses parents
+// y apparaissent comme des chevaux choisis (remplaçables) ; pour corriger un
+// parent, on ouvre sa propre ligne. À la fermeture, retour à « Mes chevaux ».
+function ouvrirEdition(id){
+  const h = byId(id);
+  if(!estAjoute(h)) return;
+  fermerMesChevaux();
+  resetDraft();
+  draft.context = 'edit'; draft.editId = id; draft.retourListe = true;
+  Object.assign(draft.root, { mode: 'new', name: h.name, sex: h.sex, naissance: h.naissance || '', robe: h.robe || '', race: h.race || '',
+    strain: h.strain || 'inconnue', owned: !!h.owned, genetique: { ...(h.genetique || {}) } });
+  ['sire', 'dam'].forEach(r => { if(byId(h[r])){ const n = getNode(r); n.mode = 'existing'; n.existingId = h[r]; } });
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  renderTree();
+}
 
 function draftHasContent(){
   if(draft.root.mode === 'existing' && draft.root.existingId) return true;
@@ -1319,6 +1424,7 @@ function closeModal(){
   if(edMsgAnnuler) edMsgAnnuler();
   document.getElementById('modalOverlay').classList.remove('open');
   document.body.style.overflow = '';
+  if(draft && draft.retourListe){ draft.retourListe = false; setTimeout(ouvrirMesChevaux, 0); }
 }
 function closeModalOnOverlay(e){
   if(e.target === e.currentTarget) closeModal();
@@ -1421,7 +1527,7 @@ function normalizeSearch(s){
 function poolForPath(path){
   const role = roleOf(path);
   const wantSex = role === 'sire' ? 'stallion' : 'mare';
-  return horses.filter(h => !h.synthetic && h.sex === wantSex);
+  return horses.filter(h => !h.synthetic && h.sex === wantSex && h.id !== draft.editId);
 }
 function comboListId(path){ return 'combo-' + path.replace(/\./g, '-'); }
 function pickCombo(path, horseId){
@@ -1497,13 +1603,14 @@ function majDe(p){ document.querySelectorAll(`[data-de="${p}"]`).forEach(el => {
 function chevauxSemblables(nom, sexe){
   const q = normalizeSearch(nom).trim();
   if(q.length < 2) return [];
-  return horses.filter(h => !h.synthetic && (!sexe || h.sex === sexe)
+  return horses.filter(h => !h.synthetic && (!sexe || h.sex === sexe) && h.id !== draft.editId
       && (normalizeSearch(h.name) === q || (q.length >= 4 && normalizeSearch(h.name).includes(q))))
     .sort((a, b) => (normalizeSearch(b.name) === q) - (normalizeSearch(a.name) === q) || estAjoute(b) - estAjoute(a))
     .slice(0, 3);
 }
 function dejaHTML(path){
   const racine = path === '';
+  if(racine && draft.context === 'edit') return '';
   const nom = racine ? draft.root.name : (getNode(path).name || '');
   const sexe = racine ? draft.root.sex : (roleOf(path) === 'sire' ? 'stallion' : 'mare');
   const lignes = chevauxSemblables(nom, sexe).map(h => {
@@ -1583,7 +1690,9 @@ function slotHTML(path, depth){
 
 function renderTree(){
   if(!treeContainer) return;
-  const root = draft.root, requiredSex = forcedSexFor(draft.context);
+  const edition = draft.context === 'edit', ed = edition ? byId(draft.editId) : null;
+  // en modification, le sexe ne change plus si le cheval est déjà parent d'un autre
+  const root = draft.root, requiredSex = edition ? (enfantsDe(draft.editId).length ? ed.sex : null) : forcedSexFor(draft.context);
   if(requiredSex) root.sex = requiredSex;
   if(root.mode === 'existing' && !byId(root.existingId)){ root.mode = 'new'; root.existingId = ''; }
   const male = root.sex !== 'mare', existant = root.mode === 'existing';
@@ -1625,6 +1734,15 @@ function renderTree(){
   if(titre) titre.innerHTML = requiredSex ? (male ? 'Ajouter mon <em>étalon</em>' : 'Ajouter ma <em>jument</em>') : 'Ajouter un <em>cheval</em>';
   const fenetre = document.getElementById('modalOverlay');   // couleur du sexe (recherche, boutons, titre)
   if(fenetre){ fenetre.classList.toggle('accent-male', !!requiredSex && male); fenetre.classList.toggle('accent-femelle', !!requiredSex && !male); }
+  const effacerBtn = document.getElementById('resetTreeBtn');   // « Tout effacer » n'a pas de sens en modification
+  if(effacerBtn) effacerBtn.hidden = edition;
+  if(edition && ed){
+    if(titre) titre.innerHTML = `Modifier <em>${echap(ed.name)}</em>`;
+    if(saveBtn) saveBtn.textContent = 'Enregistrer les modifications';
+    if(dlBtn) dlBtn.hidden = true;
+    if(imp) imp.hidden = true;
+    if(fenetre){ fenetre.classList.toggle('accent-male', male); fenetre.classList.toggle('accent-femelle', !male); }
+  }
 }
 
 // Étape 3 (facultative) : tests génétiques du cheval saisi.
@@ -1782,10 +1900,10 @@ function saveViewedGaps(){
 // Messages dans la fenêtre (à la place des boîtes du navigateur, peu lisibles sur
 // téléphone). Renvoie la valeur du bouton choisi ; Échap ou la fermeture = annuler.
 let edMsgAnnuler = null;
-function edDemander(html, boutons){
+function edDemander(html, boutons, ou = 'edMsg'){
   return new Promise(resolve => {
-    const m = document.getElementById('edMsg'), a = document.getElementById('edMsgActions');
-    document.getElementById('edMsgTexte').innerHTML = html;
+    const m = document.getElementById(ou), a = m.querySelector('.ed-msg-actions');
+    m.querySelector('.ed-msg-texte').innerHTML = html;
     a.innerHTML = boutons.map((b, i) => `<button type="button" class="${b.principal ? 'btn btn-primary' : 'ed-msg-second'}" data-i="${i}">${b.label}</button>`).join('');
     const fin = v => { m.hidden = true; a.onclick = null; edMsgAnnuler = null; resolve(v); };
     a.onclick = e => { const b = e.target.closest('[data-i]'); if(b) fin(boutons[+b.dataset.i].valeur); };
@@ -1840,11 +1958,20 @@ async function saveTreeHorse(telecharger){
   const gen = { ...(draft.root.genetique || {}) }, genErr = Genetique.erreurs(gen);
   if(genErr.length){ await edInfo('Tests génétiques à corriger : ' + echap(genErr.join(' ; '))); return; }
 
+  // 0. En modification : un cheval ne peut pas devenir son propre ancêtre.
+  if(context === 'edit'){
+    const boucle = Object.values(draft.nodes).find(n => n.mode === 'existing' && n.existingId && estAncetre(draft.editId, n.existingId));
+    if(boucle){
+      await edInfo(`<p><strong>${echap(byId(boucle.existingId).name)}</strong> descend de ${echap(name)} : ${draft.root.sex === 'mare' ? 'elle' : 'il'} ne peut pas être aussi son ancêtre. Choisissez un autre parent.</p>`);
+      return;
+    }
+  }
+
   // 1. Noms déjà présents dans la base : les reprendre plutôt que créer un doublon.
   let plan = planTreeResolution();
   const existants = doublonsExistants(plan);
   const sexeRacine = draft.root.sex, qRacine = normalizeSearch(name);
-  const racineMemes = horses.filter(h => !h.synthetic && h.sex === sexeRacine && normalizeSearch(h.name) === qRacine);
+  const racineMemes = context === 'edit' ? [] : horses.filter(h => !h.synthetic && h.sex === sexeRacine && normalizeSearch(h.name) === qRacine);
   if(existants.length || racineMemes.length){
     const noms = [...(racineMemes.length ? [name] : []), ...existants.map(e => e.name)];
     const choix = await edDemander(
@@ -1892,6 +2019,18 @@ async function saveTreeHorse(telecharger){
 
   const sireId = resolveNodeToId('sire', 1, fusion);
   const damId = resolveNodeToId('dam', 1, fusion);
+
+  if(context === 'edit'){
+    const h = byId(draft.editId);
+    Object.assign(h, { name, sex: draft.root.sex, sire: sireId, dam: damId,
+      naissance: draft.root.naissance.trim(), robe: draft.root.robe.trim(), race: draft.root.race.trim(), strain: draft.root.strain || 'inconnue' });
+    h.lineage = lineageDe(h);
+    if(Object.keys(gen).length) h.genetique = gen; else delete h.genetique;
+    closeModal();
+    resetDraft();
+    render();
+    return;
+  }
 
   const newHorseId = nextId();
   horses.push({
@@ -1983,6 +2122,7 @@ function renderMemoire(){
   el.innerHTML = `<h2>Vos <em>chevaux</em></h2>
     <div class="save-note">${texte}</div>
     <div class="row-actions" style="margin-top:0;">
+      <button class="btn btn-outline" onclick="ouvrirMesChevaux()">Voir et modifier mes chevaux</button>
       <button class="btn btn-outline" onclick="exportJSON()">Télécharger mes chevaux</button>
       <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>
       <input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">
