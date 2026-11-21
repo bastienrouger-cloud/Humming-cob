@@ -255,7 +255,7 @@
   .ed-note{display:block;font-size:.7rem;line-height:1.4;color:var(--gris);}
   .ed-recherche{position:relative;}
   span.ed-recherche{display:block;}
-  #edRaces .dd-item{font-size:.92rem;letter-spacing:0;text-transform:none;}
+  #edRaces .dd-item,.dd-texte .dd-item{font-size:.92rem;letter-spacing:0;text-transform:none;}
   .ed-recherche .ed-input{margin-top:0;}
   .ed-resultats{position:absolute;left:0;right:0;top:calc(100% + .3rem);z-index:5;max-height:300px;overflow-y:auto;padding:.3rem;border-radius:var(--radius);background:#fff;border:1px solid rgba(60,40,35,.1);box-shadow:0 12px 30px rgba(60,40,35,.15);}
   .ed-resultats[hidden]{display:none;}
@@ -1574,23 +1574,7 @@ function updateDraftField(path, field, value){
 function updateRootField(field, value){
   draft.root[field] = value;
 }
-function resolveStrainSelection(key){
-  if(key !== '__new__') return key;
-  const label = prompt('Nom de la nouvelle lignée :');
-  return registerCustomStrainFromLabel(label);
-}
-function setNodeStrain(path, key){
-  const resolved = resolveStrainSelection(key);
-  if(!resolved){ renderTree(); return; }
-  getNode(path).strain = resolved;
-  renderTree();
-}
-function setRootStrain(key){
-  const resolved = resolveStrainSelection(key);
-  if(!resolved){ renderTree(); return; }
-  draft.root.strain = resolved;
-  renderTree();
-}
+
 function expandNode(path){
   const node = getNode(path);
   node.expanded = true;
@@ -1653,12 +1637,52 @@ function isOwnHorseSource(source){
 const ROLE_LABEL = { sire: 'Père', dam: 'Mère' };
 function genLabel(depth){ return ['', 'parent', 'grand-parent', 'arrière-grand-parent'][depth] || `${depth}e génération`; }
 
-function elevageSelectHTML(current, onchange){
-  const all = allStrains();
-  const libelle = k => ({ autre: 'Autre élevage', inconnue: 'Je ne sais pas' })[k] || all[k].label;
-  return `<select class="ed-input ed-select" onchange="${onchange}(this.value)">`
-    + Object.keys(all).map(k => `<option value="${k}" ${current === k ? 'selected' : ''}>${escapeAttr(libelle(k))}</option>`).join('')
-    + `<option value="__new__">+ Un autre élevage (le nommer)…</option></select>`;
+// Élevage d'origine : champ à suggestions (21/11), comme la race. On tape le nom,
+// la liste propose les élevages connus ; un nom nouveau devient une lignée à part.
+// Vide = « je ne sais pas ». path '' = le cheval lui-même, sinon un ancêtre.
+function elevageChampHTML(current, path){
+  const id = 'elev-' + (path ? path.replace(/\./g, '-') : 'racine');
+  const val = current && current !== 'inconnue' && current !== 'autre' ? strainLabel(current) : '';
+  return `<span class="ed-recherche"><input class="ed-input" id="${id}" placeholder="SD, San Cler… ou vide" autocomplete="off" value="${escapeAttr(val)}"
+      oninput="elevageSuggerer('${path}', this.value)" onfocus="elevageSuggerer('${path}', this.value)"
+      onblur="setTimeout(() => { const l = document.getElementById('${id}-liste'); if(l) l.hidden = true; }, 150)"
+      onchange="elevageFixer('${path}', this.value)" onkeydown="ddClavier(event, document.getElementById('${id}-liste'))" aria-controls="${id}-liste">
+    <ul class="ed-resultats dd-liste dd-texte" id="${id}-liste" role="listbox" aria-label="Élevages" hidden></ul></span>`;
+}
+function elevageId(path){ return 'elev-' + (path ? path.replace(/\./g, '-') : 'racine'); }
+// Élevages proposés : lignées connues (site + nommées par le visiteur), puis les
+// élevages « autres » des fiches du site (Le Cros de l'Oume…).
+function elevagesConnus(){
+  const vus = new Map();
+  Object.entries(allStrains()).forEach(([k, v]) => { if(k !== 'inconnue' && k !== 'autre') vus.set(normalizeSearch(v.label), v.label); });
+  CHEVAUX.forEach(c => { if(c.souche === 'autre' && c.elevage){ const l = c.elevage.replace(/\s*·.*$/, '').trim(); if(l && !vus.has(normalizeSearch(l))) vus.set(normalizeSearch(l), l); } });
+  return [...vus.values()];
+}
+function elevageSuggerer(path, texte){
+  const l = document.getElementById(elevageId(path) + '-liste');
+  if(!l) return;
+  const q = normalizeSearch(texte.trim());
+  const res = elevagesConnus().filter(e => normalizeSearch(e).includes(q) && normalizeSearch(e) !== q);
+  l.innerHTML = res.map((e, i) => `<li role="option" class="dd-item${q && i === 0 ? ' sel' : ''}" data-elevage="${escapeAttr(e)}" onmousedown="event.preventDefault()" onclick="elevageChoisir('${path}', this.dataset.elevage)">${echap(e)}</li>`).join('');
+  l.hidden = !res.length;
+}
+// Nom tapé → clé de lignée : une lignée existante si le nom correspond, sinon une nouvelle.
+function elevageCle(texte){
+  const t = (texte || '').trim();
+  if(!t) return 'inconnue';
+  const deja = Object.entries(allStrains()).find(([k, v]) => k !== 'inconnue' && k !== 'autre' && normalizeSearch(v.label) === normalizeSearch(t));
+  return deja ? deja[0] : registerCustomStrainFromLabel(t);
+}
+// Pas de renderTree ici : il remplacerait le champ suivant au moment du clic.
+function elevageFixer(path, texte){
+  const k = elevageCle(texte);
+  if(path) getNode(path).strain = k; else draft.root.strain = k;
+}
+function elevageChoisir(path, nom){
+  const i = document.getElementById(elevageId(path));
+  if(i) i.value = nom;
+  elevageFixer(path, nom);
+  document.getElementById(elevageId(path) + '-liste').hidden = true;
 }
 
 // Un seul champ par parent (17/11, retour d'une éleveuse sur mobile) : on tape le
@@ -1771,7 +1795,7 @@ function slotHTML(path, depth){
         <details class="ed-details"${rempli || node.details ? ' open' : ''} ontoggle="getNode('${path}').details = this.open">
           <summary>Élevage, naissance, robe <span class="ed-facultatif">facultatif</span></summary>
           <div class="ed-ligne2">
-            <label class="ed-champ ed-champ--petit">Élevage d'origine ${elevageSelectHTML(node.strain, `setNodeStrain.bind(null,'${path}')`)}</label>
+            <label class="ed-champ ed-champ--petit">Élevage d'origine ${elevageChampHTML(node.strain, path)}</label>
             <label class="ed-champ ed-champ--petit">Naissance <input class="ed-input" inputmode="numeric" placeholder="2015" value="${escapeAttr(node.naissance)}" oninput="updateDraftField('${path}','naissance',this.value)"></label>
           </div>
           <label class="ed-champ ed-champ--petit">Robe <input class="ed-input" placeholder="Bai, Noir tobiano…" value="${escapeAttr(node.robe)}" oninput="updateDraftField('${path}','robe',this.value)"></label>
@@ -1816,7 +1840,7 @@ function renderTree(){
         <input class="ed-input ed-input--grand" id="edNom" value="${escapeAttr(root.name)}" oninput="updateRootField('name', this.value); majDeja(''); majDe('')" ${existant ? 'disabled' : ''}></label>
       <p class="ed-deja" id="deja-racine" aria-live="polite">${existant ? '' : dejaHTML('')}</p>
       <div class="ed-ligne2">
-        <label class="ed-champ">Élevage d'origine ${elevageSelectHTML(root.strain, 'setRootStrain')}</label>
+        <label class="ed-champ">Élevage d'origine ${elevageChampHTML(root.strain, '')}</label>
         <label class="ed-champ">Naissance <span class="ed-facultatif">facultatif</span>
           <input class="ed-input" inputmode="numeric" placeholder="2015" value="${escapeAttr(root.naissance)}" oninput="updateRootField('naissance', this.value)" ${existant ? 'disabled' : ''}></label>
       </div>
