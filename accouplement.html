@@ -293,6 +293,9 @@
      L'éditeur de pédigrée (modale « Ajouter ») est plus haut. */
   .page{gap:2.2rem;}
   .ac-test{text-align:center;}
+  /* Le choix et le résultat se suivent : pas la grande marge des sections du site entre eux */
+  .ac-test{padding-bottom:.6rem;}
+  .ac-resultat{padding-top:0;}
   .ac-titre{font-family:var(--font-serif);font-weight:400;font-size:clamp(1.6rem,3vw,2.1rem);color:var(--noir);margin:0 0 1.6rem;border:0;padding:0;}
   .ac-titre em{color:var(--accent-deep);}
   .ac-paire{display:flex;align-items:stretch;justify-content:center;gap:1.5rem;}
@@ -349,6 +352,7 @@
     border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 34px rgba(60,40,35,.07);}
   .ac-res-bloc > .ac-sous-titre:first-child{margin-top:0;}
   .ac-res-bloc.ac-pedigrees{margin-top:0;}
+  .ac-pedigrees > .ac-sous-titre{text-align:center;}
   .ac-res-fin{padding:.4rem clamp(1rem,3vw,2.2rem) 0;}
   .ac-couple{display:none;}
   @media (max-width:900px){
@@ -390,6 +394,13 @@
 
   .ac-sous-titre{margin:2.3rem 0 .3rem;font-family:var(--font-serif);font-weight:400;font-size:1.55rem;color:var(--noir);border:0;padding:0;}
   .ac-sous-titre em{color:var(--accent-deep);}
+  .ac-repli{display:inline-flex;align-items:center;gap:.7rem;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;}
+  .ac-repli-icone{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-pale);transition:background .2s;}
+  .ac-repli-icone::before{content:"";width:.42rem;height:.42rem;margin-top:.2rem;border:solid var(--accent-deep);border-width:0 1.5px 1.5px 0;transform:rotate(-135deg);transition:transform .25s,margin .25s;}
+  .ac-repli:hover .ac-repli-icone,.ac-repli:focus-visible .ac-repli-icone{background:color-mix(in srgb,var(--accent) 22%,#fff);}
+  .ac-repli:focus-visible{outline:none;}
+  .is-replie .ac-repli-icone::before{transform:rotate(45deg);margin-top:-.2rem;}
+  .is-replie > .ac-repli-corps{display:none;}
   .ac-intro{max-width:580px;margin:0 auto 1rem;font-size:.82rem;line-height:1.55;color:var(--gris);}
   .ac-liste{display:flex;flex-direction:column;gap:.5rem;max-width:660px;margin:0 auto;padding:0;list-style:none;text-align:left;}
   .ac-liste li{
@@ -553,6 +564,10 @@
   .cp-ligne-bloc .cp-ligne{flex:1;min-width:0;}
   .cp-suppr{flex-shrink:0;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;color:var(--gris);font-size:.8rem;font-weight:400;}
   .cp-suppr:hover,.cp-suppr:focus-visible{background:#F6F1EA;color:#A9564F;}
+  .cp-groupe--lien{display:flex;align-items:center;gap:.6rem;width:100%;padding:0;background:none;border:0;font-family:inherit;font-weight:400;text-align:left;color:var(--accent-deep);cursor:pointer;}
+  .cp-groupe-voir{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .65rem;border-radius:var(--radius-pill);background:var(--accent-pale);font-size:.66rem;letter-spacing:.02em;text-transform:none;transition:background .2s;}
+  .cp-groupe--lien:hover .cp-groupe-voir,.cp-groupe--lien:focus-visible .cp-groupe-voir{background:color-mix(in srgb,var(--accent) 22%,#fff);}
+  .cp-groupe--lien:focus-visible{outline:none;}
   .cp-voir{margin-left:.7rem;padding:0;background:none;color:var(--accent-deep);font-size:.72rem;font-weight:400;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:2px;}
   .mc-aide{margin:.3rem 0 .9rem;font-size:.82rem;line-height:1.5;color:var(--gris);}
   .mc-ligne{display:flex;align-items:center;gap:.7rem;padding:.45rem .5rem;border-radius:var(--radius);}
@@ -1101,9 +1116,42 @@ function renderMatchResult(sireId, damId){
     : '<p class="ac-aucun">Aucun ancêtre commun dans les générations connues.</p>';
   // Grand écran : arbre en miroir. Mobile : les deux pédigrées l'un sous l'autre.
   document.getElementById('acGenetique').innerHTML = genetiqueHTML(sireH, damH);
-  document.getElementById('acPedigrees').innerHTML = pedigreeMiroirHTML(sireId, damId, num, pct)
+  document.getElementById('acPedigrees').innerHTML = `<h3 class="ac-sous-titre">Les deux <em>pédigrées</em></h3>`
+    + pedigreeMiroirHTML(sireId, damId, num, pct)
     + `<div class="ac-ped-blocs">${pedigreeCalcHTML(sireId, 'male', num)}${pedigreeCalcHTML(damId, 'femelle', num)}</div>`;
+  ['acCommuns', 'acGenetique', 'acPedigrees'].forEach(rendreRepliable);
 }
+
+// Cartes du résultat repliables par leur titre. Elles s'ouvrent toutes au
+// premier résultat ; ce que le visiteur a replié le reste s'il change de cheval.
+const blocsReplies = new Set();
+function rendreRepliable(id){
+  const el = document.getElementById(id);
+  const h = el.firstElementChild;
+  if(!h || !h.matches('.ac-sous-titre')) return;
+  const corps = document.createElement('div');
+  corps.className = 'ac-repli-corps';
+  corps.id = id + 'Corps';
+  while(h.nextSibling) corps.appendChild(h.nextSibling);
+  el.appendChild(corps);
+  h.innerHTML = `<button type="button" class="ac-repli" aria-controls="${corps.id}">${h.innerHTML}<span class="ac-repli-icone" aria-hidden="true"></span></button>`;
+  el.classList.add('ac-repliable');
+  appliquerRepli(id);
+}
+function appliquerRepli(id){
+  const el = document.getElementById(id);
+  const replie = blocsReplies.has(id);
+  el.classList.toggle('is-replie', replie);
+  const b = el.querySelector('.ac-repli');
+  if(b) b.setAttribute('aria-expanded', String(!replie));
+}
+document.getElementById('resultBox').addEventListener('click', e => {
+  const b = e.target.closest('.ac-repli');
+  if(!b) return;
+  const id = b.closest('.ac-res-bloc').id;
+  if(blocsReplies.has(id)) blocsReplies.delete(id); else blocsReplies.add(id);
+  appliquerRepli(id);
+});
 
 // ═══ Génétique du poulain ═══════════════════════════════════════════════════
 // Calcul dans js/genetique.js. Ici : l'affichage. Une fourchette « 50 à 100 % »
@@ -1270,7 +1318,7 @@ function ouvrirSelecteur(side){
   document.getElementById('cpTitre').innerHTML = male ? 'Choisir un <em>étalon</em>' : 'Choisir une <em>jument</em>';
   document.getElementById('cpCorps').innerHTML =
       `<p class="cp-groupe">${male ? 'Nos étalons' : 'Nos juments'}</p><div class="cp-cartes">${nos.map(cpCarte).join('')}</div>`
-    + (vos.length ? `<p class="cp-groupe">Vos chevaux <button type="button" class="cp-voir" data-voir>Voir et modifier</button></p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
+    + (vos.length ? `<button type="button" class="cp-groupe cp-groupe--lien" data-voir title="Voir et modifier vos chevaux">Vos chevaux <span class="cp-groupe-voir">voir et modifier <span aria-hidden="true">→</span></span></button><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
     + `<p class="cp-groupe">Un autre cheval de la base</p>`
     + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Rechercher par nom (ex. Flash Harry)…" autocomplete="off" aria-label="Rechercher un cheval par son nom" aria-controls="cpResultats">`
     + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`;
