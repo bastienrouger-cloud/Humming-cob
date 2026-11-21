@@ -564,18 +564,16 @@
   .cp-ligne-bloc .cp-ligne{flex:1;min-width:0;}
   .cp-suppr{flex-shrink:0;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;color:var(--gris);font-size:.8rem;font-weight:400;}
   .cp-suppr:hover,.cp-suppr:focus-visible{background:#F6F1EA;color:#A9564F;}
-  .cp-groupe--lien{display:flex;align-items:center;gap:.6rem;width:100%;padding:0;background:none;border:0;font-family:inherit;font-weight:400;text-align:left;color:var(--accent-deep);cursor:pointer;}
-  .cp-groupe-voir{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .65rem;border-radius:var(--radius-pill);background:var(--accent-pale);font-size:.66rem;letter-spacing:.02em;text-transform:none;transition:background .2s;}
-  .cp-groupe--lien:hover .cp-groupe-voir,.cp-groupe--lien:focus-visible .cp-groupe-voir{background:color-mix(in srgb,var(--accent) 22%,#fff);}
-  .cp-groupe--lien:focus-visible{outline:none;}
-  .cp-voir{margin-left:.7rem;padding:0;background:none;color:var(--accent-deep);font-size:.72rem;font-weight:400;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:2px;}
+  /* « Modifier » aussi dans la fenêtre de choix (21/11) : chacun modifie ses juments
+     côté jument, ses étalons côté étalon ; la pastille réunit les deux. */
+  .cp-ligne-bloc .mc-modifier{margin-right:.15rem;}
   .mc-aide{margin:.3rem 0 .9rem;font-size:.82rem;line-height:1.5;color:var(--gris);}
   .mc-ligne{display:flex;align-items:center;gap:.7rem;padding:.45rem .5rem;border-radius:var(--radius);}
   .mc-ligne:hover{background:#F6F1EA;}
   .mc-infos{flex:1;min-width:0;}
   /* Bouton Modifier à la couleur du sexe du cheval, comme son nom */
-  .mc-ligne{--c:var(--male);--ct:var(--male-deep);}
-  .mc-ligne--femelle{--c:var(--femelle);--ct:var(--femelle-deep);}
+  .mc-ligne,.cp-ligne-bloc{--c:var(--male);--ct:var(--male-deep);}
+  .mc-ligne--femelle,.cp-ligne-bloc--femelle{--c:var(--femelle);--ct:var(--femelle-deep);}
   .mc-modifier{flex-shrink:0;padding:.42rem .85rem;border-radius:var(--radius-pill);background:#fff;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);color:var(--ct);font-size:.72rem;font-weight:500;}
   .mc-modifier:hover,.mc-modifier:focus-visible{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);outline:none;}
   .ed-msg.ed-msg--global{position:fixed;z-index:2100;}
@@ -1263,8 +1261,9 @@ const sansAccents = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 
 function cpCandidats(){ const sexe = cpCote === 'left' ? 'stallion' : 'mare'; return horses.filter(h => h.sex === sexe && !h.gelding); }
 function cpLigne(h){
-  return `<div class="cp-ligne-bloc"><button type="button" class="cp-ligne" data-choisir="${echap(h.id)}">${vignetteCalc(h, 'cp-ligne-photo')}`
+  return `<div class="cp-ligne-bloc${h.sex === 'mare' ? ' cp-ligne-bloc--femelle' : ''}"><button type="button" class="cp-ligne" data-choisir="${echap(h.id)}">${vignetteCalc(h, 'cp-ligne-photo')}`
     + `<span><span class="cp-ligne-nom">${nomCalc(h)}</span><span class="cp-ligne-meta">${echap(infosCalc(h))}</span></span></button>`
+    + `<button type="button" class="mc-modifier" data-modifier="${echap(h.id)}" aria-label="Modifier ${echap(h.name)}">Modifier</button>`
     + `<button type="button" class="cp-suppr" data-supprimer="${echap(h.id)}" aria-label="Supprimer ${echap(h.name)}">✕</button></div>`;
 }
 // Carte de choix = petite carte photo de l'accueil (.ca, css/style.css) : photo pleine
@@ -1318,7 +1317,7 @@ function ouvrirSelecteur(side){
   document.getElementById('cpTitre').innerHTML = male ? 'Choisir un <em>étalon</em>' : 'Choisir une <em>jument</em>';
   document.getElementById('cpCorps').innerHTML =
       `<p class="cp-groupe">${male ? 'Nos étalons' : 'Nos juments'}</p><div class="cp-cartes">${nos.map(cpCarte).join('')}</div>`
-    + (vos.length ? `<button type="button" class="cp-groupe cp-groupe--lien" data-voir title="Voir et modifier vos chevaux">Vos chevaux <span class="cp-groupe-voir">voir et modifier <span aria-hidden="true">→</span></span></button><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
+    + (vos.length ? `<p class="cp-groupe">Vos chevaux</p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
     + `<p class="cp-groupe">Un autre cheval de la base</p>`
     + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Rechercher par nom (ex. Flash Harry)…" autocomplete="off" aria-label="Rechercher un cheval par son nom" aria-controls="cpResultats">`
     + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`;
@@ -1350,7 +1349,8 @@ cpEl.addEventListener('click', async e => {
   if(e.target.closest('[data-fermer]')) return fermerSelecteur();
   const s = e.target.closest('[data-supprimer]');
   if(s){ if(await supprimerCheval(s.dataset.supprimer)) ouvrirSelecteur(cpCote); return; }
-  if(e.target.closest('[data-voir]')){ fermerSelecteur(); return ouvrirMesChevaux(); }
+  const m = e.target.closest('[data-modifier]');
+  if(m){ fermerSelecteur(); return ouvrirEdition(m.dataset.modifier, () => ouvrirSelecteur(cpCote)); }
   const b = e.target.closest('[data-choisir]');
   if(b) return choisirParent(b.dataset.choisir);
   if(e.target.closest('#cpAjouter')){ fermerSelecteur(); openModal(cpCote); }
@@ -1435,13 +1435,14 @@ mcEl.addEventListener('click', async e => {
 
 // Modifier = la fenêtre d'ajout, préremplie. Un cheval à la fois : ses parents
 // y apparaissent comme des chevaux choisis (remplaçables) ; pour corriger un
-// parent, on ouvre sa propre ligne. À la fermeture, retour à « Mes chevaux ».
-function ouvrirEdition(id){
+// parent, on ouvre sa propre ligne. À la fermeture, retour à la fenêtre d'où l'on
+// vient : « Mes chevaux » par défaut, ou la fenêtre de choix.
+function ouvrirEdition(id, retour = ouvrirMesChevaux){
   const h = byId(id);
   if(!estAjoute(h)) return;
   fermerMesChevaux();
   resetDraft();
-  draft.context = 'edit'; draft.editId = id; draft.retourListe = true;
+  draft.context = 'edit'; draft.editId = id; draft.retour = retour;
   Object.assign(draft.root, { mode: 'new', name: h.name, sex: h.sex, naissance: h.naissance || '', robe: h.robe || '', race: h.race || '',
     strain: h.strain || 'inconnue', owned: !!h.owned, genetique: { ...(h.genetique || {}) } });
   ['sire', 'dam'].forEach(r => { if(byId(h[r])){ const n = getNode(r); n.mode = 'existing'; n.existingId = h[r]; } });
@@ -1485,7 +1486,7 @@ function closeModal(){
   if(edMsgAnnuler) edMsgAnnuler();
   document.getElementById('modalOverlay').classList.remove('open');
   document.body.style.overflow = '';
-  if(draft && draft.retourListe){ draft.retourListe = false; setTimeout(ouvrirMesChevaux, 0); }
+  if(draft && draft.retour){ const f = draft.retour; draft.retour = null; setTimeout(f, 0); }
 }
 function closeModalOnOverlay(e){
   if(e.target === e.currentTarget) closeModal();
