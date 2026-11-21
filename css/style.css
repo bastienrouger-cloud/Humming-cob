@@ -828,6 +828,10 @@ footer {
      d'accueil iOS en mode plein écran. Vaut 0 partout ailleurs. */
   padding: 3rem 1.5rem calc(3rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
+  /* Page plus courte que l'écran : le fond sombre se prolonge jusqu'en bas de la
+     fenêtre au lieu de laisser une bande crème. Une ombre ne rallonge pas la page
+     et ne déborde que vers le bas (décalée de sa propre taille). */
+  box-shadow: 0 100vh 0 100vh var(--noir);
 }
 .footer-inner {
   max-width: 1100px;
