@@ -1304,8 +1304,12 @@ function cpRechercher(q){
   // vide : toute la base (ordre alphabétique) ; sinon, la liste s'affine
   const res = cpCandidats().filter(h => !t || sansAccents(h.name).includes(t))
     .sort((a, b) => (t ? sansAccents(a.name).indexOf(t) - sansAccents(b.name).indexOf(t) : 0) || nomTri(a).localeCompare(nomTri(b)));
-  out.innerHTML = res.length ? res.map((h, i) => ddItem(h, `data-choisir="${echap(h.id)}"`, t && i === 0)).join('')
-    : `<li class="dd-vide">Aucun cheval de ce nom dans la base. Vous pouvez l'ajouter avec le bouton ci-dessous.</li>`;
+  // En dernier, « + Ajouter » (21/11) : on tape le nom, et s'il n'existe pas on le crée,
+  // comme pour les ancêtres. Pas proposé si le nom existe déjà tel quel (doublon).
+  const brut = q.trim(), exact = res.some(h => sansAccents(h.name).trim() === t || nomTri(h) === t);   // « Sakura » = « SD Sakura »
+  out.innerHTML = res.map((h, i) => ddItem(h, `data-choisir="${echap(h.id)}"`, t && i === 0)).join('')
+    + (brut && !exact ? `<li role="option" class="dd-item dd-creer${res.length ? '' : ' sel'}" data-ajouter="${escapeAttr(brut)}">+ Ajouter « ${echap(brut)} »</li>` : '')
+    || `<li class="dd-vide">Tapez son nom.</li>`;
   out.hidden = false;
 }
 function ouvrirSelecteur(side){
@@ -1318,8 +1322,8 @@ function ouvrirSelecteur(side){
   document.getElementById('cpCorps').innerHTML =
       `<p class="cp-groupe">${male ? 'Nos étalons' : 'Nos juments'}</p><div class="cp-cartes">${nos.map(cpCarte).join('')}</div>`
     + (vos.length ? `<p class="cp-groupe">Vos chevaux</p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
-    + `<p class="cp-groupe">Un autre cheval de la base</p>`
-    + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Rechercher par nom (ex. Flash Harry)…" autocomplete="off" aria-label="Rechercher un cheval par son nom" aria-controls="cpResultats">`
+    + `<p class="cp-groupe">Un autre cheval</p>`
+    + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Tapez son nom : dans la base, ou à ajouter…" autocomplete="off" aria-label="Chercher ou ajouter un cheval par son nom" aria-controls="cpResultats">`
     + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`;
   document.getElementById('cpPiedTexte').textContent = male ? "Votre étalon n'est pas dans la liste ?" : "Votre jument n'est pas dans la liste ?";
   document.getElementById('cpAjouter').textContent = male ? 'Ajouter mon étalon' : 'Ajouter ma jument';
@@ -1332,6 +1336,13 @@ function ouvrirSelecteur(side){
   cpEl.hidden = false;
   document.body.style.overflow = 'hidden';
   cpEl.querySelector('.cp-boite').focus({ preventScroll: true });   // la boîte, pas le bouton Fermer
+}
+// « + Ajouter « Nom » » : la fenêtre d'ajout s'ouvre avec le nom déjà rempli
+function ajouterDepuisRecherche(side, nom){
+  if(draftHasContent() && draft.context === side && draft.root.name.trim() !== nom) resetDraft();
+  openModal(side);
+  draft.root.name = nom;
+  renderTree();
 }
 function fermerSelecteur(){
   cpEl.hidden = true;
@@ -1353,6 +1364,8 @@ cpEl.addEventListener('click', async e => {
   if(m){ fermerSelecteur(); return ouvrirEdition(m.dataset.modifier, () => ouvrirSelecteur(cpCote)); }
   const b = e.target.closest('[data-choisir]');
   if(b) return choisirParent(b.dataset.choisir);
+  const aj = e.target.closest('[data-ajouter]');
+  if(aj){ fermerSelecteur(); return ajouterDepuisRecherche(cpCote, aj.dataset.ajouter); }
   if(e.target.closest('#cpAjouter')){ fermerSelecteur(); openModal(cpCote); }
 });
 document.addEventListener('keydown', e => {
@@ -1627,7 +1640,7 @@ function slotRechercher(path, text){
   const tri = (a, b) => (q ? normalizeSearch(a.name).indexOf(q) - normalizeSearch(b.name).indexOf(q) : 0) || nomTri(a).localeCompare(nomTri(b));
   const res = poolForPath(path).filter(h => !q || normalizeSearch(h.name).includes(q));
   const vos = res.filter(estAjoute).sort(tri), site = res.filter(h => !estAjoute(h)).sort(tri);
-  const exact = res.some(h => normalizeSearch(h.name) === q);
+  const exact = res.some(h => normalizeSearch(h.name) === q || normalizeSearch(nomTri(h)) === q);   // nom sans affixe compris
   let premier = !!q;
   const item = h => { const sel = premier; premier = false; return ddItem(h, `onmousedown="event.preventDefault()" onclick="pickCombo('${path}','${h.id}')"`, sel); };
   let html = '';
