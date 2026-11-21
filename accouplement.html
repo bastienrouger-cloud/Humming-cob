@@ -1643,7 +1643,7 @@ function genLabel(depth){ return ['', 'parent', 'grand-parent', 'arrière-grand-
 function elevageChampHTML(current, path){
   const id = 'elev-' + (path ? path.replace(/\./g, '-') : 'racine');
   const val = current && current !== 'inconnue' && current !== 'autre' ? strainLabel(current) : '';
-  return `<span class="ed-recherche"><input class="ed-input" id="${id}" placeholder="SD, San Cler… ou vide" autocomplete="off" value="${escapeAttr(val)}"
+  return `<span class="ed-recherche"><input class="ed-input" id="${id}" placeholder="SD, San Cler…" autocomplete="off" value="${escapeAttr(val)}"
       oninput="elevageSuggerer('${path}', this.value)" onfocus="elevageSuggerer('${path}', this.value)"
       onblur="setTimeout(() => { const l = document.getElementById('${id}-liste'); if(l) l.hidden = true; }, 150)"
       onchange="elevageFixer('${path}', this.value)" onkeydown="ddClavier(event, document.getElementById('${id}-liste'))" aria-controls="${id}-liste">
@@ -1840,7 +1840,7 @@ function renderTree(){
         <input class="ed-input ed-input--grand" id="edNom" value="${escapeAttr(root.name)}" oninput="updateRootField('name', this.value); majDeja(''); majDe('')" ${existant ? 'disabled' : ''}></label>
       <p class="ed-deja" id="deja-racine" aria-live="polite">${existant ? '' : dejaHTML('')}</p>
       <div class="ed-ligne2">
-        <label class="ed-champ">Élevage d'origine ${elevageChampHTML(root.strain, '')}</label>
+        <label class="ed-champ">Élevage d'origine <span class="ed-facultatif">facultatif</span>${elevageChampHTML(root.strain, '')}</label>
         <label class="ed-champ">Naissance <span class="ed-facultatif">facultatif</span>
           <input class="ed-input" inputmode="numeric" placeholder="2015" value="${escapeAttr(root.naissance)}" oninput="updateRootField('naissance', this.value)" ${existant ? 'disabled' : ''}></label>
       </div>
