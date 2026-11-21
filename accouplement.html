@@ -394,8 +394,8 @@
 
   .ac-sous-titre{margin:2.3rem 0 .3rem;font-family:var(--font-serif);font-weight:400;font-size:1.55rem;color:var(--noir);border:0;padding:0;}
   .ac-sous-titre em{color:var(--accent-deep);}
-  .ac-repli{display:inline-flex;align-items:center;gap:.7rem;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;}
-  .ac-repli-icone{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-pale);transition:background .2s;}
+  .ac-repli{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:0 2.4rem;background:none;border:0;font:inherit;color:inherit;cursor:pointer;}
+  .ac-repli-icone{position:absolute;right:0;top:50%;translate:0 -50%;display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-pale);transition:background .2s;}
   .ac-repli-icone::before{content:"";width:.42rem;height:.42rem;margin-top:.2rem;border:solid var(--accent-deep);border-width:0 1.5px 1.5px 0;transform:rotate(-135deg);transition:transform .25s,margin .25s;}
   .ac-repli:hover .ac-repli-icone,.ac-repli:focus-visible .ac-repli-icone{background:color-mix(in srgb,var(--accent) 22%,#fff);}
   .ac-repli:focus-visible{outline:none;}
@@ -1134,7 +1134,7 @@ function rendreRepliable(id){
   corps.id = id + 'Corps';
   while(h.nextSibling) corps.appendChild(h.nextSibling);
   el.appendChild(corps);
-  h.innerHTML = `<button type="button" class="ac-repli" aria-controls="${corps.id}">${h.innerHTML}<span class="ac-repli-icone" aria-hidden="true"></span></button>`;
+  h.innerHTML = `<button type="button" class="ac-repli" aria-controls="${corps.id}"><span>${h.innerHTML}</span><span class="ac-repli-icone" aria-hidden="true"></span></button>`;
   el.classList.add('ac-repliable');
   appliquerRepli(id);
 }
