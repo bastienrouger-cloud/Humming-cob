@@ -601,15 +601,15 @@
   .cp-ligne-nom{display:block;font-family:var(--font-serif);font-size:1.08rem;}
   .cp-ligne-meta{display:block;font-size:.68rem;color:var(--gris);}
 
-  .cp-pied{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem 1rem;padding:1rem 1.6rem 1.3rem;border-top:1px solid rgba(60,40,35,.07);background:var(--creme-pied);}
-  .cp-pied p{margin:0;font-size:.84rem;color:var(--gris);}
-  .cp-ajouter{margin-top:0 !important;}
+  /* Plus de barre du bas (21/11) : la recherche propose déjà « + Ajouter » ;
+     une ligne discrète dessous pour qui cherche un bouton des yeux. */
+  .cp-ajout{margin:.7rem 0 0;padding-left:.3rem;font-size:.84rem;color:var(--gris);}
+  .cp-ajout .ed-lien{margin:0 0 0 .2rem;font-size:inherit;font-weight:500;}
   @media (max-width:600px){
     .cp{padding:0;place-items:end stretch;}
     .cp-boite{width:100%;max-height:92vh;border-radius:var(--radius-xl) var(--radius-xl) 0 0;}
-    .cp-tete,.cp-corps,.cp-pied{padding-left:1.1rem;padding-right:1.1rem;}
+    .cp-tete,.cp-corps{padding-left:1.1rem;padding-right:1.1rem;}
     .cp-cartes{grid-template-columns:repeat(2,minmax(0,1fr));}
-    .cp-pied{justify-content:center;text-align:center;}
   }
 
   /* Pied de la modale « Ajouter » : une seule ligne sur ordinateur */
@@ -1252,7 +1252,6 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="cp-boite" role="dialog" aria-modal="true" aria-labelledby="cpTitre" tabindex="-1">
       <div class="cp-tete"><h2 id="cpTitre"></h2><button type="button" class="btn-fermer cp-fermer" data-fermer aria-label="Fermer">✕</button></div>
       <div class="cp-corps" id="cpCorps"></div>
-      <div class="cp-pied"><p id="cpPiedTexte"></p><button type="button" class="btn btn-primary cp-ajouter" id="cpAjouter"></button></div>
     </div>
   </div>`);
 const cpEl = document.getElementById('cp');
@@ -1324,9 +1323,8 @@ function ouvrirSelecteur(side){
     + (vos.length ? `<p class="cp-groupe">Vos chevaux</p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
     + `<p class="cp-groupe">Un autre cheval</p>`
     + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Tapez son nom : dans la base, ou à ajouter…" autocomplete="off" aria-label="Chercher ou ajouter un cheval par son nom" aria-controls="cpResultats">`
-    + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`;
-  document.getElementById('cpPiedTexte').textContent = male ? "Votre étalon n'est pas dans la liste ?" : "Votre jument n'est pas dans la liste ?";
-  document.getElementById('cpAjouter').textContent = male ? 'Ajouter mon étalon' : 'Ajouter ma jument';
+    + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`
+    + `<p class="cp-ajout">Pas dans la liste ?<button type="button" class="ed-lien" id="cpAjouter">+ ${male ? 'Ajouter mon étalon' : 'Ajouter ma jument'}</button></p>`;
   const rech = document.getElementById('cpRecherche'), liste = document.getElementById('cpResultats');
   rech.addEventListener('input', () => cpRechercher(rech.value));
   rech.addEventListener('focus', () => { cpRechercher(rech.value); setTimeout(() => rech.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); });
