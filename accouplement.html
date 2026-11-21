@@ -530,6 +530,16 @@
   /* Sélecteur d'un parent (modale) */
   /* Bloc « Sauvegarder mes chevaux » : même largeur que le résultat (refonte à l'étape 3). */
   .ac-resultat ~ .panel{width:100%;max-width:1240px;margin:0 auto;}
+  /* Sans cheval ajouté : une seule ligne discrète pour retrouver un fichier (21/11) */
+  .mem-discret{max-width:1240px;margin:0 auto;text-align:center;}
+  .mem-ligne{margin:0;font-size:.84rem;color:var(--gris);}
+  .mem-ligne .ed-lien{font-size:inherit;margin-left:.2rem;}
+  .mem-discret #fileInput,.panel #fileInput{display:none;}
+  .mem-effacer{margin:1.1rem 0 0;font-size:.8rem;color:var(--gris);}
+  .mem-effacer-choix{display:inline-flex;gap:1rem;margin-left:.6rem;}
+  .mem-effacer .ed-lien{font-size:inherit;margin:0;}
+  .mem-oui{color:#A9564F !important;}
+  .save-note a{color:var(--accent-deep);}
 
   .cp[hidden]{display:none;}
   .cp{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:1.5rem;}
@@ -722,15 +732,7 @@
     </div><!-- /.ac-res-fin -->
   </section>
 
-  <div class="panel">
-    <h2>Sauvegarder <em>mes chevaux</em></h2>
-    <div class="save-note"><strong>Important :</strong> rien de ce que vous ajoutez n'est enregistré de façon permanente par l'outil — tout disparaît si vous rafraîchissez ou fermez la page. Pour garder une trace (et nous transmettre les informations), téléchargez le fichier ci-dessous et envoyez-le nous.</div>
-    <div class="row-actions" style="margin-top:0;">
-      <button class="btn btn-outline" onclick="exportJSON()">Télécharger mes chevaux</button>
-      <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>
-      <input type="file" id="fileInput" accept="application/json" onchange="importJSON(event)">
-    </div>
-  </div>
+  <div class="panel" id="mesChevaux"></div>
 
 </div>
 </div><!-- /.page-content -->
@@ -1914,11 +1916,86 @@ async function saveTreeHorse(telecharger){
   if(telecharger) telechargerChevaux(avecAscendanceSaisie(newHorseId), (slugId(name) || 'mon-cheval') + '.json');
 }
 
+// ═══ Mémoire sur l'appareil (21/11) ═════════════════════════════════════════
+// Les chevaux ajoutés par le visiteur sont rangés dans le stockage local de son
+// navigateur : il les retrouve à sa prochaine visite, sur le même appareil. Rien
+// ne nous est transmis. Mode privé, stockage bloqué : on retombe sur l'ancien
+// fonctionnement (tout disparaît à la fermeture), et le bloc le dit.
+const CLE_MEMOIRE = 'hc-calculateur-chevaux';
+const memoireOK = (() => { try { localStorage.setItem('hc-test', '1'); localStorage.removeItem('hc-test'); return true; } catch(e){ return false; } })();
+function memoriser(){
+  if(!memoireOK) return;
+  try {
+    const ajoutes = horses.filter(estAjoute);
+    if(!ajoutes.length){ localStorage.removeItem(CLE_MEMOIRE); return; }
+    const lignees = {};
+    ajoutes.forEach(h => { if(customStrains[h.strain]) lignees[h.strain] = customStrains[h.strain].label; });
+    localStorage.setItem(CLE_MEMOIRE, JSON.stringify({ version: 1, chevaux: ajoutes, lignees }));
+  } catch(e){ /* stockage plein ou refusé : la session continue normalement */ }
+}
+function relireMemoire(){
+  if(!memoireOK) return;
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_MEMOIRE) || 'null');
+    if(!m || !Array.isArray(m.chevaux)) return;
+    Object.entries(m.lignees || {}).forEach(([k, l]) => registerCustomStrainByKey(k, l));
+    // un id repris depuis par une fiche du site : la fiche du site l'emporte
+    const { valid } = validateImport(m.chevaux.filter(h => h && !byId(h.id)), horses);
+    const tous = new Map(horses.map(h => [h.id, h]));
+    valid.forEach(h => tous.set(h.id, h));
+    if(findCycle([...tous.keys()], id => tous.get(id))) return;
+    valid.forEach(h => horses.push(h));
+  } catch(e){ /* mémoire illisible : on repart de zéro, sans gêner la visite */ }
+}
+let effacementDemande = false;
+function effacerMesChevaux(){
+  horses = horses.filter(h => !estAjoute(h));
+  if(!byId(testState.leftId)) testState.leftId = '';
+  if(!byId(testState.rightId)) testState.rightId = '';
+  effacementDemande = false;
+  render();
+}
+function demanderEffacement(oui){ effacementDemande = oui; renderMemoire(); }
+
+// Bloc sous le résultat : une ligne discrète tant que le visiteur n'a rien
+// ajouté (pour retrouver un fichier), le bloc complet dès qu'il a ses chevaux.
+function renderMemoire(){
+  const el = document.getElementById('mesChevaux');
+  if(!el) return;
+  const n = horses.filter(estAjoute).length;
+  const importer = `<button type="button" class="ed-lien" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>`
+    + `<input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">`;
+  el.classList.toggle('panel', n > 0);
+  el.classList.toggle('mem-discret', !n);
+  if(!n){
+    el.innerHTML = `<p class="mem-ligne">Vous avez déjà enregistré vos chevaux dans un fichier ? ${importer}</p>`;
+    return;
+  }
+  const nb = n > 1 ? `Vos ${n} chevaux ajoutés` : 'Le cheval que vous avez ajouté';
+  const pl = n > 1;
+  const texte = memoireOK
+    ? `${nb} ${pl ? 'sont gardés' : 'est gardé'} sur cet appareil, dans ce navigateur. Pour ne pas ${pl ? 'les' : 'le'} perdre, ${pl ? 'les' : 'le'} retrouver sur un autre appareil ou <a href="contact.html">nous transmettre ${pl ? 'leurs' : 'ses'} origines</a>, téléchargez-${pl ? 'les' : 'le'}.`
+    : `${nb} ${pl ? 'ne sont pas enregistrés' : 'n\'est pas enregistré'} : ${pl ? 'ils disparaissent' : 'il disparaît'} si vous fermez ou rechargez la page. Pour ${pl ? 'les' : 'le'} garder ou <a href="contact.html">nous transmettre ${pl ? 'leurs' : 'ses'} origines</a>, téléchargez-${pl ? 'les' : 'le'}.`;
+  const effacer = effacementDemande
+    ? `<p class="mem-effacer">Effacer ${pl ? `vos ${n} chevaux ajoutés` : 'le cheval ajouté'}${memoireOK ? ' de cet appareil' : ''} ? Pensez à ${pl ? 'les' : 'le'} télécharger avant si vous voulez ${pl ? 'les' : 'le'} garder.
+        <span class="mem-effacer-choix"><button type="button" class="ed-lien mem-oui" onclick="effacerMesChevaux()">Oui, effacer</button><button type="button" class="ed-lien" onclick="demanderEffacement(false)">Annuler</button></span></p>`
+    : `<p class="mem-effacer"><button type="button" class="ed-recommencer" onclick="demanderEffacement(true)">Effacer mes chevaux${memoireOK ? ' de cet appareil' : ''}</button></p>`;
+  el.innerHTML = `<h2>Vos <em>chevaux</em></h2>
+    <div class="save-note">${texte}</div>
+    <div class="row-actions" style="margin-top:0;">
+      <button class="btn btn-outline" onclick="exportJSON()">Télécharger mes chevaux</button>
+      <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">Importer mes chevaux</button>
+      <input type="file" id="fileInput" accept="application/json,.json" onchange="importJSON(event)">
+    </div>${effacer}`;
+}
+
 function render(){
   renderMatchBox('left');
   renderMatchBox('right');
   updateXResult();
   renderTree();
+  renderMemoire();
+  memoriser();
 }
 
 function findCycle(ids, lookup){
@@ -2042,7 +2119,7 @@ function avecAscendanceSaisie(id){
 function exportJSON(){
   const added = horses.filter(estAjoute);
   if(added.length === 0){
-    alert("Vous n'avez encore ajouté aucun cheval dans cette session — rien à télécharger.");
+    alert("Vous n'avez encore ajouté aucun cheval : rien à télécharger.");
     return;
   }
   telechargerChevaux(added, 'mes-chevaux.json');
@@ -2254,6 +2331,8 @@ if(startupValidation.rejected.length > 0 || startupValidation.warnings.length > 
     "peuvent fausser les calculs."
   );
 }
+
+relireMemoire();
 
 // Préremplissage depuis une fiche étalon : accouplement.html?etalon=archy
 // (et/ou &jument=suzie). Un id inconnu ou du mauvais sexe est ignoré.
