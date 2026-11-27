@@ -1329,7 +1329,7 @@ function ouvrirSelecteur(side){
       `<p class="cp-groupe">${male ? 'Nos étalons' : 'Nos juments'}</p><div class="cp-cartes">${nos.map(cpCarte).join('')}</div>`
     + (vos.length ? `<p class="cp-groupe">Vos chevaux</p><div class="cp-liste">${vos.map(cpLigne).join('')}</div>` : '')
     + `<p class="cp-groupe">Un autre cheval</p>`
-    + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Tapez son nom : dans la base, ou à ajouter…" autocomplete="off" aria-label="Chercher ou ajouter un cheval par son nom" aria-controls="cpResultats">`
+    + `<div class="dd"><input type="search" class="cp-recherche" id="cpRecherche" placeholder="Tapez son nom pour le trouver ou l’ajouter…" autocomplete="off" aria-label="Chercher ou ajouter un cheval par son nom" aria-controls="cpResultats">`
     + `<ul class="dd-liste" id="cpResultats" role="listbox" hidden></ul></div>`
     + `<p class="cp-ajout">Pas dans la liste ?<button type="button" class="ed-lien" id="cpAjouter">+ ${male ? 'Ajouter mon étalon' : 'Ajouter ma jument'}</button></p>`;
   const rech = document.getElementById('cpRecherche'), liste = document.getElementById('cpResultats');
