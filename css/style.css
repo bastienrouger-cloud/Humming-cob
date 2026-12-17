@@ -908,6 +908,30 @@ footer {
 .horse-hero-top .horse-hero-race { margin: 0; }
 .horse-hero-top .pastille { font-size: .62rem; }   /* en-tête généré par build.py (@entete) */
 
+/* À partir de 901 px (17/12), l'en-tête passe à droite du nom : badges et
+   ligne de race empilés en petite colonne. S'il n'y a pas la place (nom long,
+   plusieurs titres), la colonne repasse sous le nom. Le même en-tête est
+   écrit deux fois par build.py (@entete) : au-dessus du carrousel pour le
+   téléphone, à côté du nom pour les grands écrans ; un seul est affiché. */
+.horse-hero-titre {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .9rem 2.2rem;
+  margin-bottom: 1.3rem;
+}
+.horse-hero-titre .horse-hero-name { margin-bottom: 0; }
+.horse-hero-entete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .45rem;
+}
+.horse-hero-entete .horse-hero-race { margin: 0; }
+.horse-hero-entete .pastille { font-size: .62rem; }
+@media (min-width: 901px) { .horse-hero-top { display: none; } }
+@media (max-width: 900px) { .horse-hero-entete { display: none; } }
+
 .horse-hero {
   min-height: 70vh;
   display: grid;
