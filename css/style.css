@@ -908,26 +908,34 @@ footer {
 .horse-hero-top .horse-hero-race { margin: 0; }
 .horse-hero-top .pastille { font-size: .62rem; }   /* en-tête généré par build.py (@entete) */
 
-/* À partir de 901 px (17/12), l'en-tête passe à droite du nom : badges et
-   ligne de race empilés en petite colonne. S'il n'y a pas la place (nom long,
-   plusieurs titres), la colonne repasse sous le nom. Le même en-tête est
+/* À partir de 901 px (17/12), l'en-tête rejoint le nom. Le même en-tête est
    écrit deux fois par build.py (@entete) : au-dessus du carrousel pour le
-   téléphone, à côté du nom pour les grands écrans ; un seul est affiché. */
+   téléphone, à côté du nom pour les grands écrans ; un seul est affiché.
+   - Colonne texte étroite : badges sur la ligne du nom, ligne de race en
+     dessous (l'en-tête est « déplié » dans la ligne du titre).
+   - Colonne texte large (≥ 760 px) : badges et ligne de race empilés en
+     petite colonne à droite du nom. */
+.horse-hero-info { container-type: inline-size; }
 .horse-hero-titre {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .9rem 2.2rem;
+  gap: .55rem 1.1rem;
   margin-bottom: 1.3rem;
 }
 .horse-hero-titre .horse-hero-name { margin-bottom: 0; }
-.horse-hero-entete {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .45rem;
+.horse-hero-entete { display: contents; }
+.horse-hero-entete .horse-hero-race { margin: 0; flex-basis: 100%; }
+@container (min-width: 760px) {
+  .horse-hero-titre { gap: .9rem 2.2rem; }
+  .horse-hero-entete {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .45rem;
+  }
+  .horse-hero-entete .horse-hero-race { flex-basis: auto; }
 }
-.horse-hero-entete .horse-hero-race { margin: 0; }
 .horse-hero-entete .pastille { font-size: .62rem; }
 @media (min-width: 901px) { .horse-hero-top { display: none; } }
 @media (max-width: 900px) { .horse-hero-entete { display: none; } }
